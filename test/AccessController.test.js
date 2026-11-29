@@ -68,4 +68,34 @@ describe("AccessController", function () {
       .withArgs(requestId, assetId);
     expect((await access.getRequest(requestId)).status).to.equal(5);
   });
+
+  it("lets an approver approve but not reserve, complete, or release", async function () {
+    const { access, consumer, stranger, assetId, requestId, purposeHash, epsilon } =
+      await deployAccessController();
+
+    await access.setApprover(stranger.address, true);
+    await access.connect(consumer).requestAccess(requestId, assetId, purposeHash, epsilon);
+    await access.connect(stranger).approveRequest(requestId);
+    await expect(access.connect(stranger).markReserved(requestId))
+      .to.be.revertedWithCustomError(access, "NotCoordinator");
+    await access.markReserved(requestId);
+    await expect(access.connect(stranger).completeRequest(requestId))
+      .to.be.revertedWithCustomError(access, "NotCoordinator");
+    await expect(access.connect(stranger).releaseRequest(requestId))
+      .to.be.revertedWithCustomError(access, "NotCoordinator");
+  });
+
+  it("fixes the role sets once ownership is renounced", async function () {
+    const { access, stranger } = await deployAccessController();
+
+    await expect(access.renounceOwnership())
+      .to.emit(access, "OwnershipTransferred");
+    expect(await access.owner()).to.equal(ethers.ZeroAddress);
+    await expect(access.setCoordinator(stranger.address, true))
+      .to.be.revertedWithCustomError(access, "NotOwner");
+    await expect(access.setApprover(stranger.address, true))
+      .to.be.revertedWithCustomError(access, "NotOwner");
+    await expect(access.transferOwnership(stranger.address))
+      .to.be.revertedWithCustomError(access, "NotOwner");
+  });
 });

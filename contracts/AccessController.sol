@@ -97,6 +97,29 @@ contract AccessController is LifecycleRoles {
     error InvalidFunctionId();
     error InvalidDeadline();
 
+    /// @notice Approvers record the access assertion (approve or reject).
+    /// Terminal transitions (reserve, complete, release) stay with the
+    /// coordinators, which after deployment is the settlement contract only.
+    mapping(address => bool) public isApprover;
+
+    event ApproverUpdated(address indexed approver, bool active);
+
+    constructor() {
+        isApprover[msg.sender] = true;
+        emit ApproverUpdated(msg.sender, true);
+    }
+
+    modifier onlyApprover() {
+        if (!isApprover[msg.sender]) revert NotCoordinator();
+        _;
+    }
+
+    function setApprover(address approver, bool active) external onlyOwner {
+        if (approver == address(0)) revert ZeroAddress();
+        isApprover[approver] = active;
+        emit ApproverUpdated(approver, active);
+    }
+
     /// @dev Legacy request entrypoint retained for historical benchmark scripts.
     function requestAccess(
         bytes32 requestId,
@@ -275,7 +298,7 @@ contract AccessController is LifecycleRoles {
         return keccak256(abi.encode(DP_CONFIG_TYPEHASH, sigmaFixed, sensitivityFixed, mechanismHash));
     }
 
-    function approveRequest(bytes32 requestId) external onlyCoordinator {
+    function approveRequest(bytes32 requestId) external onlyApprover {
         AccessRequest storage accessRequest = _requestOf(requestId);
         _requireState(requestId, accessRequest.status, RequestStatus.Requested);
         accessRequest.status = RequestStatus.Authorized;
@@ -284,7 +307,7 @@ contract AccessController is LifecycleRoles {
 
     function rejectRequest(bytes32 requestId, bytes32 reasonHash)
         external
-        onlyCoordinator
+        onlyApprover
     {
         AccessRequest storage accessRequest = _requestOf(requestId);
         _requireState(requestId, accessRequest.status, RequestStatus.Requested);

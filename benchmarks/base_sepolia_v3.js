@@ -26,7 +26,7 @@ const fs = require("fs");
 const path = require("path");
 const snarkjs = require("snarkjs");
 const {
-  ContractFactory, JsonRpcProvider, NonceManager, Wallet, formatEther, id,
+  ContractFactory, JsonRpcProvider, NonceManager, Wallet, ZeroAddress, formatEther, id,
 } = require("ethers");
 const enc = require("../scripts/lib/vcp_v3_encoding");
 const { poseidon, toSolidityProof, offsetsFor, DEFAULT_ORDERS } = require("../scripts/lib/v3_stack");
@@ -216,7 +216,7 @@ async function main() {
   for (const [name, c] of [["access", access], ["budget", budget], ["audit", audit], ["adapter", adapter]]) {
     await record("configuration", `grant_settlement_${name}`, c.setCoordinator(settlementAddress, true), "deployer");
   }
-  await record("configuration", "grant_operator_access", access.setCoordinator(roles.operator.address, true), "deployer");
+  await record("configuration", "grant_operator_access", access.setApprover(roles.operator.address, true), "deployer");
   await record("configuration", "grant_operator_settlement", settlement.setCoordinator(roles.operator.address, true), "deployer");
   const validators = [1, 2, 3].map((i) => ({ id: id(`TrustCircuit.BaseSepolia.v3.validator${i}`), wallet: roles[`validator${i}`] }));
   for (const v of validators) {
@@ -224,10 +224,17 @@ async function main() {
   }
   await record("configuration", "set_threshold_2", validatorRegistry.setThreshold(2), "deployer");
   for (const [name, c] of [["access", access], ["budget", budget], ["audit", audit], ["adapter", adapter], ["settlement", settlement], ["validator_registry", validatorRegistry]]) {
-    if (name !== "validator_registry") {
-      await record("retire_deployer", `revoke_deployer_${name}`, c.setCoordinator(deployerWallet.address, false), "deployer");
+    // Governance keeps only the validator registry; every other module drops
+    // its owner, so its coordinator set (the settlement contract) is final.
+    if (name === "validator_registry") {
+      await record("retire_deployer", `transfer_${name}_to_multisig`, c.transferOwnership(multisigAddress), "deployer");
+      continue;
     }
-    await record("retire_deployer", `transfer_${name}_to_multisig`, c.transferOwnership(multisigAddress), "deployer");
+    await record("retire_deployer", `revoke_deployer_${name}`, c.setCoordinator(deployerWallet.address, false), "deployer");
+    if (name === "access") {
+      await record("retire_deployer", "revoke_deployer_approver", c.setApprover(deployerWallet.address, false), "deployer");
+    }
+    await record("retire_deployer", `renounce_${name}`, c.renounceOwnership(), "deployer");
   }
 
   // ---- governance action through the multisig (timelocked) ----------------------
@@ -307,8 +314,18 @@ async function main() {
   const consumedFinal = (await budget.getRdpState(assetKey))[2].map(BigInt);
   if (reservedLeft !== 0n || used !== enc.conversion(consumedFinal, offsets)) throw new Error("budget invariant failed");
   const deployerFlags = await Promise.all([access, budget, audit, adapter, settlement].map((c) => c.isCoordinator(deployerWallet.address)));
-  const owners = await Promise.all([access, budget, audit, adapter, settlement, validatorRegistry].map((c) => c.owner()));
-  if (deployerFlags.some(Boolean) || owners.some((o) => o !== multisigAddress)) throw new Error("deployer was not retired");
+  const owners = await Promise.all([access, budget, audit, adapter, settlement].map((c) => c.owner()));
+  const roleChecks = {
+    modules_have_no_owner: owners.every((o) => o === ZeroAddress),
+    multisig_owns_validator_registry: (await validatorRegistry.owner()) === multisigAddress,
+    operator_not_access_coordinator: !(await access.isCoordinator(roles.operator.address)),
+    operator_is_access_approver: await access.isApprover(roles.operator.address),
+    deployer_not_access_approver: !(await access.isApprover(deployerWallet.address)),
+    operator_is_settlement_coordinator: await settlement.isCoordinator(roles.operator.address),
+  };
+  if (deployerFlags.some(Boolean) || Object.values(roleChecks).some((ok) => !ok)) {
+    throw new Error(`role configuration check failed: ${JSON.stringify(roleChecks)}`);
+  }
 
   writeCsv(path.join(runDir, "transactions.csv"), rows);
   writeCsv(path.join(runDir, "proof_preparation.csv"), proofRows);
@@ -349,6 +366,7 @@ async function main() {
     validator_quorum: "2-of-3",
     governance: { contract: "TimelockMultisig", threshold: 2, owners: 3, delay_s: GOV_DELAY },
     deployer_retired: true,
+    role_checks: roleChecks,
     rdp: { total_budget: total.toString(), used: used.toString(), orders },
     vcp: { circuit_sha256: metadata.circuit_sha256, final_zkey_sha256: metadata.final_zkey_sha256, setup_note: metadata.note },
     addresses: Object.fromEntries(deploys.map((r) => [r.operation.replace("deploy_", ""), r.contract_address])),

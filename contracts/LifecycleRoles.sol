@@ -2,8 +2,9 @@
 pragma solidity ^0.8.24;
 
 /// @notice Minimal role control shared by the request lifecycle modules.
-/// The deployer is the initial owner and coordinator. A deployment must grant
-/// coordinator status to TrustCircuitSettlement before transferring ownership.
+/// The deployer is the initial owner and coordinator. A deployment grants
+/// coordinator status to TrustCircuitSettlement, revokes its own, and then
+/// renounces ownership, so no account can add a coordinator afterwards.
 abstract contract LifecycleRoles {
     address public owner;
     mapping(address => bool) public isCoordinator;
@@ -42,5 +43,11 @@ abstract contract LifecycleRoles {
         address previousOwner = owner;
         owner = newOwner;
         emit OwnershipTransferred(previousOwner, newOwner);
+    }
+
+    /// @notice Gives up ownership permanently; the coordinator set is then fixed.
+    function renounceOwnership() external onlyOwner {
+        emit OwnershipTransferred(owner, address(0));
+        owner = address(0);
     }
 }
