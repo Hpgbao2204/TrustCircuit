@@ -1,0 +1,117 @@
+{
+  "schema": "TrustCircuit.Revision.BaseSepoliaV3.v1",
+  "run_id": "full_20261129T154540156Z",
+  "mode": "full",
+  "chain_id": "84532",
+  "rpc_host": "base-sepolia-rpc.publicnode.com",
+  "block_range": [
+    65226367,
+    65229114
+  ],
+  "chain_parameters": {
+    "first_block": 65226367,
+    "last_block": 65229114,
+    "mean_block_interval_s": 0.19985438660356752,
+    "block_gas_limit": 120000000
+  },
+  "latency_definition": "client-observed time from broadcast to the first receipt returned by the RPC endpoint",
+  "lifecycles": 30,
+  "successful_transactions": 162,
+  "contracts": [
+    "DataRegistry",
+    "AccessController",
+    "BudgetLedger",
+    "AuditLedger",
+    "ValidatorRegistry",
+    "VCPv3Groth16Verifier",
+    "ComplianceVerifier",
+    "TrustCircuitSettlement",
+    "TimelockMultisig"
+  ],
+  "deployment_gas_total": 10505508,
+  "deployment_calldata_bytes_total": 46929,
+  "deployment_gas_by_contract": {
+    "DataRegistry": 791231,
+    "AccessController": 1887697,
+    "BudgetLedger": 1818653,
+    "AuditLedger": 501354,
+    "ValidatorRegistry": 1321153,
+    "VCPv3Groth16Verifier": 818889,
+    "ComplianceVerifier": 570173,
+    "TrustCircuitSettlement": 1823470,
+    "TimelockMultisig": 972888
+  },
+  "settle_gas": {
+    "p50": 641662,
+    "p95": 642129.2,
+    "min": 641464,
+    "max": 730634
+  },
+  "settle_fee_wei_p50": 3849972000000,
+  "gas_price_wei_p50": 6000000,
+  "inclusion_latency_s": {
+    "p50": 0.29435,
+    "p95": 0.40473,
+    "max": 0.4056
+  },
+  "validator_quorum": "2-of-3",
+  "governance": {
+    "contract": "TimelockMultisig",
+    "threshold": 2,
+    "owners": 3,
+    "delay_s": 60
+  },
+  "deployer_retired": true,
+  "role_checks": {
+    "modules_have_no_owner": true,
+    "multisig_owns_validator_registry": true,
+    "operator_not_access_coordinator": true,
+    "operator_is_access_approver": true,
+    "deployer_not_access_approver": true,
+    "operator_is_settlement_coordinator": true
+  },
+  "rdp": {
+    "total_budget": "50000000",
+    "used": "1493519",
+    "orders": [
+      2,
+      3,
+      4,
+      6,
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64
+    ]
+  },
+  "vcp": {
+    "circuit_sha256": "0ffa2603c4ce6d24e97d070af24eef1a48b04a5bf47155c7479a77061a275b53",
+    "final_zkey_sha256": "50cd1b7cdd89aed247a86a23486962239f5deb9a56db917abc16c7eaca029e7b",
+    "setup_note": "phase 2: a single contribution followed by a public beacon; sound only if that contributor erased its randomness. Further contributions can be appended with `contribute` before a deployment re-applies the beacon."
+  },
+  "addresses": {
+    "DataRegistry": "0xed9881473978041577236a5162E23b058AD2A624",
+    "AccessController": "0x3EaD5C6BF24666Bdf99D2A0c7561dd8811A6DDdA",
+    "BudgetLedger": "0xabE6e62e4678109d1b501D2A1f3bDBd087dE6A18",
+    "AuditLedger": "0xa68540F488DE9b12Ed9BF892c1305919c536a586",
+    "ValidatorRegistry": "0x87e7DE585A0e17bDD25D8C82081608E50610F57f",
+    "VCPv3Groth16Verifier": "0x55E2a277C88730FD2A50C5A9dE3707E056c8116B",
+    "ComplianceVerifier": "0x16c3315A1260639529b178E3DC934182B9a672FD",
+    "TrustCircuitSettlement": "0xC91a729606DA12ee68897Fa324fccb26eDBbA5b3",
+    "TimelockMultisig": "0x27115676f7B85D431D23162c4c05A5c8DdE532b2"
+  },
+  "roles": {
+    "operator": "0x0f14f172D6cacCa53cfC7caDAF56a7236AAB26F0",
+    "provider": "0xcbfDd5a9Ff113699E46F7d362c5772de9beceddE",
+    "consumer": "0xA7D7EC32bd15222f3F4CCd3Ad42bB83f2389f300",
+    "validator1": "0x6c3bee88982E24080DEB3833E8B1778129b5334F",
+    "validator2": "0xF300Cd2DAA13B8630f0f42ccA40646d08aBFfacd",
+    "validator3": "0xB08e0E392e1b7A1AD185f0E7843a1193C00654eD",
+    "owner1": "0x58B4aA71F42fbA1332Fa9e4d903fC99f230b18EB",
+    "owner2": "0xA3Fea49575E3683ddd4b855d809ea8DD9b68237D",
+    "owner3": "0xf7a4cCEb1B6d2343840dFF2BA199CD3B29aa72D2"
+  }
+}

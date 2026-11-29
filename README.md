@@ -59,7 +59,7 @@ Nitro measurements run on an EC2 host with Nitro Enclaves enabled; see the scrip
 
 ### Public testnet
 
-The Base Sepolia campaign deploys the full stack with separate deployer, governance, operator, provider, consumer, and validator keys. Put a funded key in `.env`:
+The Base Sepolia campaign deploys the full stack with separate deployer, governance, operator, provider, consumer, and validator keys. After configuration the deployer retires: the 2-of-3 timelocked multisig owns only `ValidatorRegistry`, the other modules renounce ownership so that the settlement contract stays their only coordinator, and the operator can approve requests and reserve or release budget but cannot settle. The script checks this role configuration before it writes its summary. Put a funded key in `.env`:
 
 ```bash
 TRUSTCIRCUIT_TESTNET_PRIVATE_KEY=0x...

@@ -37,6 +37,7 @@ data/generated/*
 !data/generated/.gitkeep
 results/**
 !results/*/
+!results/raw/testnet/
 !results/raw/testnet/*/
 !results/raw/*.csv
 !results/raw/*.json
